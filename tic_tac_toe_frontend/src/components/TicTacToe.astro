@@ -1,0 +1,404 @@
+---
+/**
+ * TicTacToe.astro
+ * A fully interactive 3x3 Tic Tac Toe board with status and reset button.
+ * Modern centered UI using Ocean Professional theme (blue & amber accents).
+ */
+
+// PUBLIC_INTERFACE
+/**
+ * Render a self-contained Tic Tac Toe game component.
+ * Provides:
+ * - Accessible 3x3 grid with buttons as cells
+ * - Status text for current player or game outcome
+ * - Reset button to restart the game
+ */
+const props = {};
+---
+
+<section class="game-container" aria-labelledby="game-title">
+  <div class="header">
+    <h1 id="game-title" class="title">
+      Tic Tac Toe
+    </h1>
+    <p id="status" class="status" role="status" aria-live="polite">
+      Player X’s turn
+    </p>
+  </div>
+
+  <div
+    class="board"
+    role="grid"
+    aria-label="Tic Tac Toe board"
+    aria-describedby="instructions"
+  >
+    {Array.from({ length: 9 }).map((_, i) => (
+      <button
+        type="button"
+        class="cell"
+        role="gridcell"
+        aria-label={`Cell ${i + 1}`}
+        data-cell={i}
+      ></button>
+    ))}
+  </div>
+
+  <div class="controls">
+    <button type="button" id="reset-btn" class="reset-btn" aria-label="Reset game">
+      Reset Game
+    </button>
+    <p id="instructions" class="instructions">
+      Use arrow keys to move and Enter/Space to place your mark.
+    </p>
+  </div>
+</section>
+
+<style>
+  :root {
+    --primary: #2563EB; /* blue */
+    --secondary: #F59E0B; /* amber */
+    --error: #EF4444;
+    --bg: #f9fafb;
+    --surface: #ffffff;
+    --text: #111827;
+
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 10px;
+
+    --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 8px 24px rgba(37, 99, 235, 0.12);
+    --shadow-focus: 0 0 0 4px rgba(37, 99, 235, 0.2);
+
+    --grid-size: min(90vw, 360px);
+    --cell-gap: 10px;
+  }
+
+  .game-container {
+    min-height: calc(100dvh - 80px);
+    display: grid;
+    place-items: center;
+    padding: 40px 16px;
+    background:
+      radial-gradient(1200px 600px at 50% -200px, rgba(37, 99, 235, 0.08), rgba(0,0,0,0) 60%),
+      linear-gradient(180deg, rgba(37, 99, 235, 0.06), rgba(249, 250, 251, 0.8));
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+
+  .title {
+    margin: 0 0 6px 0;
+    font-size: clamp(1.4rem, 2vw + 1rem, 1.8rem);
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--primary), #1d4ed8);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .status {
+    margin: 0;
+    color: #374151;
+    font-weight: 500;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(245, 158, 11, 0.08));
+    border: 1px solid rgba(37, 99, 235, 0.16);
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .board {
+    width: var(--grid-size);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--cell-gap);
+    margin: 14px auto 16px auto;
+    padding: 14px;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(255, 255, 255, 0.9));
+    border: 1px solid rgba(37, 99, 235, 0.18);
+    border-radius: var(--radius-lg);
+    backdrop-filter: blur(6px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .cell {
+    aspect-ratio: 1;
+    border: 1px solid rgba(17, 24, 39, 0.12);
+    border-radius: 14px;
+    background: linear-gradient(180deg, #fff, #f7fafc);
+    color: var(--text);
+    font-size: clamp(1.6rem, 6.5vw, 2.2rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, background 160ms ease, color 160ms ease;
+    box-shadow: 0 3px 10px rgba(17, 24, 39, 0.06);
+    user-select: none;
+  }
+
+  .cell:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.18);
+    border-color: rgba(37, 99, 235, 0.35);
+  }
+
+  .cell:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+    border-color: var(--primary);
+  }
+
+  .cell[data-value="X"] {
+    color: var(--primary);
+    background: linear-gradient(180deg, #ffffff, #eef2ff);
+    border-color: rgba(37, 99, 235, 0.45);
+  }
+  .cell[data-value="O"] {
+    color: var(--secondary);
+    background: linear-gradient(180deg, #ffffff, #fff7ed);
+    border-color: rgba(245, 158, 11, 0.5);
+  }
+
+  .cell.winning {
+    animation: pulse 1200ms ease-in-out infinite alternate;
+  }
+
+  @keyframes pulse {
+    from { box-shadow: 0 8px 24px rgba(37, 99, 235, 0.22); transform: translateY(-1px); }
+    to { box-shadow: 0 16px 36px rgba(245, 158, 11, 0.28); transform: translateY(-3px) scale(1.01); }
+  }
+
+  .controls {
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+  }
+
+  .reset-btn {
+    background: linear-gradient(135deg, var(--primary), #1e3a8a);
+    color: #fff;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.22);
+  }
+  .reset-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 36px rgba(37, 99, 235, 0.3);
+    filter: brightness(1.02);
+  }
+  .reset-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+
+  .instructions {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #6b7280;
+    text-align: center;
+  }
+
+  @media (max-width: 420px) {
+    :root { --grid-size: min(92vw, 340px); }
+    .instructions { font-size: 0.9rem; }
+  }
+
+  /* Dark theme adjustments if body.dark-theme is present (from existing layout toggle) */
+  :global(body.dark-theme) .board {
+    background: linear-gradient(180deg, rgba(17, 24, 39, 0.6), rgba(31, 41, 55, 0.8));
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  :global(body.dark-theme) .cell {
+    background: linear-gradient(180deg, #1f2937, #111827);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: #e5e7eb;
+  }
+  :global(body.dark-theme) .cell[data-value="X"] {
+    background: linear-gradient(180deg, #1f2937, #0b1a33);
+  }
+  :global(body.dark-theme) .cell[data-value="O"] {
+    background: linear-gradient(180deg, #1f2937, #261a05);
+  }
+  :global(body.dark-theme) .status {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(245, 158, 11, 0.12));
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #e5e7eb;
+  }
+  :global(body.dark-theme) .reset-btn {
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.35);
+  }
+</style>
+
+<script>
+  // Basic game state and logic implemented as client-side script in Astro component.
+  // Handles: turns, placing moves, win detection, draw detection, reset, and keyboard navigation.
+
+  // Winning line indices
+  const WIN_LINES = [
+    [0,1,2],[3,4,5],[6,7,8], // rows
+    [0,3,6],[1,4,7],[2,5,8], // cols
+    [0,4,8],[2,4,6]          // diagonals
+  ];
+
+  function initGame() {
+    const boardEl = document.querySelector('.board');
+    const cellEls = Array.from(boardEl.querySelectorAll('.cell'));
+    const statusEl = document.getElementById('status');
+    const resetBtn = document.getElementById('reset-btn');
+
+    let board = Array(9).fill(null);
+    let xIsNext = true;
+    let gameOver = false;
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+    }
+
+    function currentPlayer() {
+      return xIsNext ? 'X' : 'O';
+    }
+
+    function updateCellUI(index, value) {
+      const cell = cellEls[index];
+      cell.textContent = value ?? '';
+      if (value) {
+        cell.setAttribute('data-value', value);
+        cell.setAttribute('aria-label', `Cell ${index + 1}, ${value}`);
+      } else {
+        cell.removeAttribute('data-value');
+        cell.setAttribute('aria-label', `Cell ${index + 1}`);
+      }
+    }
+
+    function checkWinner(b) {
+      for (const [a, c, d] of WIN_LINES) {
+        if (b[a] && b[a] === b[c] && b[a] === b[d]) {
+          return { winner: b[a], line: [a, c, d] };
+        }
+      }
+      if (b.every(Boolean)) return { winner: null, draw: true };
+      return null;
+    }
+
+    function endGame(result) {
+      gameOver = true;
+      if (result.draw) {
+        setStatus('It’s a draw. Reset to play again.');
+      } else {
+        setStatus(`Player ${result.winner} wins! 🎉`);
+        // Highlight winning cells
+        result.line.forEach(i => {
+          cellEls[i].classList.add('winning');
+        });
+      }
+      // Disable any remaining empty cells from focus order
+      cellEls.forEach((el, i) => {
+        if (!board[i]) el.setAttribute('tabindex', '-1');
+      });
+    }
+
+    function handleMove(index) {
+      if (gameOver || board[index]) return;
+      const player = currentPlayer();
+      board[index] = player;
+      updateCellUI(index, player);
+
+      const result = checkWinner(board);
+      if (result) {
+        endGame(result);
+        return;
+      }
+
+      xIsNext = !xIsNext;
+      setStatus(`Player ${currentPlayer()}’s turn`);
+    }
+
+    function reset() {
+      board = Array(9).fill(null);
+      xIsNext = true;
+      gameOver = false;
+      setStatus('Player X’s turn');
+      cellEls.forEach((el, i) => {
+        el.classList.remove('winning');
+        el.removeAttribute('data-value');
+        el.textContent = '';
+        el.setAttribute('tabindex', i === 0 ? '0' : '-1');
+        el.setAttribute('aria-label', `Cell ${i + 1}`);
+      });
+      // Focus first cell after reset for keyboard flow
+      cellEls[0].focus();
+    }
+
+    // Mouse/keyboard handlers
+    cellEls.forEach((el, i) => {
+      // Click place
+      el.addEventListener('click', () => {
+        handleMove(i);
+      });
+
+      // Make only one tabbable initially for better keyboard UX
+      el.setAttribute('tabindex', i === 0 ? '0' : '-1');
+
+      // Arrow key navigation among cells (left/right/up/down)
+      el.addEventListener('keydown', (e) => {
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        let nextIndex = i;
+
+        switch (e.key) {
+          case 'ArrowLeft':
+            if (col > 0) nextIndex = i - 1; else nextIndex = i - col + 2; // wrap row
+            e.preventDefault();
+            break;
+          case 'ArrowRight':
+            if (col < 2) nextIndex = i + 1; else nextIndex = i - col;
+            e.preventDefault();
+            break;
+          case 'ArrowUp':
+            if (row > 0) nextIndex = i - 3; else nextIndex = (2 * 3) + col;
+            e.preventDefault();
+            break;
+          case 'ArrowDown':
+            if (row < 2) nextIndex = i + 3; else nextIndex = col;
+            e.preventDefault();
+            break;
+          case 'Enter':
+          case ' ':
+            e.preventDefault();
+            handleMove(i);
+            return;
+          default:
+            return;
+        }
+
+        // Update focusable cell in tab order
+        cellEls.forEach(btn => btn.setAttribute('tabindex', '-1'));
+        cellEls[nextIndex].setAttribute('tabindex', '0');
+        cellEls[nextIndex].focus();
+      });
+    });
+
+    resetBtn.addEventListener('click', reset);
+
+    // Initialize status
+    setStatus('Player X’s turn');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initGame);
+  } else {
+    initGame();
+  }
+</script>
