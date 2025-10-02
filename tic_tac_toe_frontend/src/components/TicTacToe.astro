@@ -22,7 +22,7 @@ const props = {};
       Tic Tac Toe
     </h1>
     <p id="status" class="status" role="status" aria-live="polite">
-      Player X’s turn
+      Player Knight’s turn
     </p>
   </div>
 
@@ -39,7 +39,9 @@ const props = {};
         role="gridcell"
         aria-label={`Cell ${i + 1}`}
         data-cell={i}
-      ></button>
+      >
+        <span class="icon" aria-hidden="true"></span>
+      </button>
     ))}
   </div>
 
@@ -48,7 +50,7 @@ const props = {};
       Reset Game
     </button>
     <p id="instructions" class="instructions">
-      Use arrow keys to move and Enter/Space to place your mark.
+      Use arrow keys to move and Enter/Space to place your piece.
     </p>
   </div>
 </section>
@@ -132,15 +134,13 @@ const props = {};
     border-radius: 14px;
     background: linear-gradient(180deg, #fff, #f7fafc);
     color: var(--text);
-    font-size: clamp(1.6rem, 6.5vw, 2.2rem);
-    font-weight: 800;
-    letter-spacing: 0.04em;
     display: grid;
     place-items: center;
     cursor: pointer;
     transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease, background 160ms ease, color 160ms ease;
     box-shadow: 0 3px 10px rgba(17, 24, 39, 0.06);
     user-select: none;
+    padding: 8px;
   }
 
   .cell:hover {
@@ -155,13 +155,25 @@ const props = {};
     border-color: var(--primary);
   }
 
+  .cell .icon {
+    width: 68%;
+    height: 68%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cell .icon svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
   .cell[data-value="X"] {
-    color: var(--primary);
     background: linear-gradient(180deg, #ffffff, #eef2ff);
     border-color: rgba(37, 99, 235, 0.45);
   }
   .cell[data-value="O"] {
-    color: var(--secondary);
     background: linear-gradient(180deg, #ffffff, #fff7ed);
     border-color: rgba(245, 158, 11, 0.5);
   }
@@ -231,6 +243,18 @@ const props = {};
   :global(body.dark-theme) .cell[data-value="O"] {
     background: linear-gradient(180deg, #1f2937, #261a05);
   }
+
+  /* Icon stroke/fill theme colors */
+  .cell[data-value="X"] .icon svg {
+    color: var(--primary);
+  }
+  .cell[data-value="O"] .icon svg {
+    color: var(--secondary);
+  }
+  .cell.winning .icon svg {
+    filter: drop-shadow(0 4px 8px rgba(37, 99, 235, 0.35));
+  }
+
   :global(body.dark-theme) .status {
     background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(245, 158, 11, 0.12));
     border-color: rgba(255, 255, 255, 0.14);
@@ -270,14 +294,38 @@ const props = {};
       return xIsNext ? 'X' : 'O';
     }
 
+    // Inline SVGs for Knight (X) and Queen (O)
+    function getIconSVG(value) {
+      if (value === 'X') {
+        // Knight icon (horse) - uses currentColor
+        return `
+          <svg viewBox="0 0 24 24" role="img" aria-label="Knight" focusable="false">
+            <path fill="currentColor" d="M19 22H6v-2h1v-4.5c0-1.93 1.57-3.5 3.5-3.5H12c.55 0 1-.45 1-1v-1.09c0-.5-.32-.94-.79-1.08l-1.39-.42c-1.56-.47-2.82-1.74-3.29-3.3L7.1 3.5c-.08-.25.1-.5.36-.5h.31c1.9 0 3.54 1.26 4.03 3.08l.09.35c.08.33.45.52.77.39l.71-.28c1.28-.51 2.73.44 2.73 1.83V11c0 1.66-1.34 3-3 3h-1.5c-.83 0-1.5.67-1.5 1.5V20h8v2zM9 8c.55 0 1-.45 1-1S9.55 6 9 6s-1 .45-1 1 .45 1 1 1z"/>
+          </svg>
+        `;
+      }
+      if (value === 'O') {
+        // Queen icon - uses currentColor
+        return `
+          <svg viewBox="0 0 24 24" role="img" aria-label="Queen" focusable="false">
+            <path fill="currentColor" d="M6 19h12l-1.5-6.5-2.25 2.25L12 8l-2.25 6.75L7.5 12.5 6 19zm6-11.5c.83 0 1.5-.67 1.5-1.5S12.83 4.5 12 4.5 10.5 5.17 10.5 6 11.17 7.5 12 7.5zM5 21h14v-2H5v2z"/>
+          </svg>
+        `;
+      }
+      return '';
+    }
+
     function updateCellUI(index, value) {
       const cell = cellEls[index];
-      cell.textContent = value ?? '';
+      const iconSpan = cell.querySelector('.icon');
       if (value) {
         cell.setAttribute('data-value', value);
-        cell.setAttribute('aria-label', `Cell ${index + 1}, ${value}`);
+        iconSpan.innerHTML = getIconSVG(value);
+        const pieceName = value === 'X' ? 'Knight' : 'Queen';
+        cell.setAttribute('aria-label', `Cell ${index + 1}, ${pieceName}`);
       } else {
         cell.removeAttribute('data-value');
+        if (iconSpan) iconSpan.innerHTML = '';
         cell.setAttribute('aria-label', `Cell ${index + 1}`);
       }
     }
@@ -297,7 +345,8 @@ const props = {};
       if (result.draw) {
         setStatus('It’s a draw. Reset to play again.');
       } else {
-        setStatus(`Player ${result.winner} wins! 🎉`);
+        const piece = result.winner === 'X' ? 'Knight' : 'Queen';
+        setStatus(`Player ${piece} wins! 🎉`);
         // Highlight winning cells
         result.line.forEach(i => {
           cellEls[i].classList.add('winning');
@@ -322,18 +371,20 @@ const props = {};
       }
 
       xIsNext = !xIsNext;
-      setStatus(`Player ${currentPlayer()}’s turn`);
+      const piece = currentPlayer() === 'X' ? 'Knight' : 'Queen';
+      setStatus(`Player ${piece}’s turn`);
     }
 
     function reset() {
       board = Array(9).fill(null);
       xIsNext = true;
       gameOver = false;
-      setStatus('Player X’s turn');
+      setStatus('Player Knight’s turn');
       cellEls.forEach((el, i) => {
         el.classList.remove('winning');
         el.removeAttribute('data-value');
-        el.textContent = '';
+        const span = el.querySelector('.icon');
+        if (span) span.innerHTML = '';
         el.setAttribute('tabindex', i === 0 ? '0' : '-1');
         el.setAttribute('aria-label', `Cell ${i + 1}`);
       });
@@ -393,7 +444,7 @@ const props = {};
     resetBtn.addEventListener('click', reset);
 
     // Initialize status
-    setStatus('Player X’s turn');
+    setStatus('Player Knight’s turn');
   }
 
   if (document.readyState === 'loading') {
